@@ -44,7 +44,9 @@ def _validar_token_acesso(
 
     valid_tokens = {t for t in (webhook_secret, admin_token) if t}
     if not valid_tokens:
-        return True
+        # Sem segredo configurado, o acesso fica fechado.
+        logger.error("Configure KOMMO_WEBHOOK_SECRET ou ADMIN_SECRET_TOKEN.")
+        return False
 
     bearer_token = ""
     if authorization and authorization.lower().startswith("bearer "):
@@ -289,6 +291,24 @@ def extrair_mensagens_do_payload(dados: dict[str, Any]) -> list[KommoMessagePayl
     return mensagens
 
 
+def _mascarar(telefone: str | None) -> str:
+    """Mostra só os quatro últimos dígitos do telefone nos logs."""
+    return f"***{telefone[-4:]}" if telefone else "N/A"
+
+
+def _sem_resposta_nova(graph_res: dict[str, Any]) -> bool:
+    """Diz se um humano assumiu a conversa e o grafo não gerou mensagem neste turno.
+
+    Nesse caso, a última mensagem do histórico é a do próprio cliente.
+    """
+    mensagens = graph_res.get("messages") or []
+    if not graph_res.get("humano_ativo") or not mensagens:
+        return False
+    ultima = mensagens[-1]
+    papel = ultima.get("role") if isinstance(ultima, dict) else getattr(ultima, "type", "")
+    return papel in ("user", "human")
+
+
 async def processar_mensagem_kommo(
     msg_payload: KommoMessagePayload,
     app_state: Any = None,
@@ -333,7 +353,7 @@ async def processar_mensagem_kommo(
     logger.info(
         "📩 [NOVA MENSAGEM RECEBIDA] Chat ID: %s | Telefone: %s | Tipo: %s",
         chat_id,
-        telefone or "N/A",
+        _mascarar(telefone),
         msg_payload.message.type,
     )
 
@@ -345,7 +365,7 @@ async def processar_mensagem_kommo(
             tel_encontrado = await buscar_telefone_contato(contact_id)
             if tel_encontrado:
                 telefone = normalize_phone(tel_encontrado) or ""
-                logger.info("📞 [TELEFONE ENCONTRADO NO CONTATO]: %s", telefone)
+                logger.info("📞 [TELEFONE ENCONTRADO NO CONTATO]: %s", _mascarar(telefone))
 
         if not telefone and msg_payload.lead_id:
             logger.info(
@@ -355,7 +375,7 @@ async def processar_mensagem_kommo(
             contato_lead = await buscar_contato_do_lead(msg_payload.lead_id)
             if contato_lead and contato_lead.get("telefone"):
                 telefone = normalize_phone(contato_lead["telefone"]) or ""
-                logger.info("📞 [TELEFONE ENCONTRADO NO LEAD]: %s", telefone)
+                logger.info("📞 [TELEFONE ENCONTRADO NO LEAD]: %s", _mascarar(telefone))
 
         # Se ainda sem telefone e o chat está em ALLOWED_CHAT_ID, usa o telefone de teste
         if not telefone and (is_chat_allowed(chat_id) or is_chat_allowed(msg_payload.lead_id)):
@@ -366,14 +386,14 @@ async def processar_mensagem_kommo(
             ]
             if allowed_p:
                 telefone = normalize_phone(allowed_p[0]) or ""
-                logger.info("📞 [TELEFONE DE TESTE VINCULADO VIA ALLOWED_CHAT_ID]: %s", telefone)
+                logger.info("📞 [TELEFONE DE TESTE VINCULADO VIA ALLOWED_CHAT_ID]")
 
     # Filtro de lista de permissão (ALLOWED_CHAT_ID / ALLOWED_CHAT_IDS ou ALLOWED_PHONES)
     if not is_allowed(chat_id=chat_id, phone=telefone, lead_id=msg_payload.lead_id):
         logger.warning(
             "🛑 [FILTRO ALLOWLIST] Chat=%s Tel=%s BLOQUEADO (fora da allowlist).",
             chat_id,
-            telefone or "N/A",
+            _mascarar(telefone),
         )
         return {
             "status": "ignored",
@@ -385,7 +405,7 @@ async def processar_mensagem_kommo(
     logger.info(
         "✅ [FILTRO ALLOWLIST] Chat=%s Tel=%s PERMITIDO para processamento.",
         chat_id,
-        telefone or "N/A",
+        _mascarar(telefone),
     )
 
     # 1. Obtenção do texto ou transcrição de áudio
@@ -393,7 +413,7 @@ async def processar_mensagem_kommo(
         logger.info("🎙️ [ÁUDIO RECEBIDO] Iniciando transcrição via Google Gemini STT...")
         transcricao = await transcrever_audio(msg_payload.message.media)
         texto_recebido = f"[Áudio Transcrito]: {transcricao}"
-        logger.info("🎙️ [ÁUDIO TRANSCRIÇÃO SUCESSO] Texto: '%s'", transcricao)
+        logger.info("🎙️ [ÁUDIO TRANSCRITO] %d caracteres.", len(transcricao))
     else:
         texto_recebido = msg_payload.texto or ""
 
@@ -401,7 +421,7 @@ async def processar_mensagem_kommo(
         logger.warning("⚠️ [MENSAGEM VAZIA] Nenhum texto extraído.")
         return {"status": "ignored", "reason": "empty_message"}
 
-    logger.info("💬 [MENSAGEM DO CLIENTE] '%s'", texto_recebido)
+    logger.info("💬 [MENSAGEM DO CLIENTE] %d caracteres.", len(texto_recebido))
 
     # 2. Buffer Redis para agregação de rajadas
     texto_acumulado = (
@@ -410,7 +430,7 @@ async def processar_mensagem_kommo(
         else texto_recebido
     )
     if texto_acumulado != texto_recebido:
-        logger.info("⏱️ [BUFFER RAJADA] Mensagens agrupadas: '%s'", texto_acumulado)
+        logger.info("⏱️ [BUFFER RAJADA] Mensagens agrupadas.")
 
     thread_id = telefone or str(chat_id) or "default_thread"
 
@@ -461,6 +481,9 @@ async def processar_mensagem_kommo(
             graph_res = await graph.ainvoke(input_data, config=config)
             if isinstance(graph_res, dict):
                 fase_atual = graph_res.get("fase", "analise_viabilidade")
+                if _sem_resposta_nova(graph_res):
+                    logger.info("🤫 [HUMANO NO ATENDIMENTO] O bot não responde.")
+                    return {"status": "ignored", "reason": "humano_ativo", "fase": fase_atual}
                 logger.info("📌 [LANGGRAPH ESTADO] Fase atual: '%s'", fase_atual)
                 if "messages" in graph_res and graph_res["messages"]:
                     last_msg = graph_res["messages"][-1]
@@ -478,13 +501,13 @@ async def processar_mensagem_kommo(
             "Me conte mais detalhes sobre o ocorrido no seu trabalho?"
         )
 
-    logger.info("🤖 [RESPOSTA DO AGENT]:\n%s", resposta_ia)
+    logger.info("🤖 [RESPOSTA DO AGENT] %d caracteres.", len(resposta_ia))
 
     # 4. Envio da resposta via Meta WhatsApp Cloud API
     meta_result: dict[str, Any] = {}
     wamid: str | None = None
     if telefone:
-        logger.info("📤 [ENVIANDO VIA META CLOUD API] Disparando resposta para %s...", telefone)
+        logger.info("📤 [META CLOUD API] Disparando resposta para %s", _mascarar(telefone))
         meta_result = await meta_send(to=telefone, text=resposta_ia)
         wamid = meta_result.get("wamid")
         logger.info(
@@ -572,7 +595,8 @@ async def kommo_webhook(
         logger.info("🤝 [WEBHOOK HANDSHAKE] Ping de verificação recebido.")
         return {"status": "ok", "event": "handshake_ping"}
 
-    logger.info("📦 [PAYLOAD RECEBIDO] %s", json.dumps(dados, ensure_ascii=False, default=str))
+    # O payload tem dados pessoais: o log registra só os nomes dos campos.
+    logger.info("📦 [PAYLOAD RECEBIDO] campos=%s", sorted(dados))
 
     app_state = getattr(request.app, "state", None)
     mensagens = extrair_mensagens_do_payload(dados)

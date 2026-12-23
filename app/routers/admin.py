@@ -39,7 +39,8 @@ def _validar_admin_token(
 
     valid_tokens = {t for t in (admin_token, webhook_secret) if t}
     if not valid_tokens:
-        return True
+        # Sem segredo configurado, o acesso fica fechado.
+        return False
 
     bearer_token = ""
     if authorization and authorization.lower().startswith("bearer "):
