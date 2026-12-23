@@ -17,7 +17,7 @@ async def main() -> None:
     template_manager = TemplateManager()
     graph = build_graph()
 
-    telefone = "5585999999999"
+    telefone = "5585900000003"
     chat_id = "20429066"
     config = {"configurable": {"thread_id": telefone}}
 

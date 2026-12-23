@@ -12,7 +12,7 @@ class SendMessageRequest(BaseModel):
 
     to: str | None = Field(
         default=None,
-        description="Número de telefone do destinatário com DDI (ex: 5585984347149)",
+        description="Número de telefone do destinatário com DDI (ex: 5585900000001)",
     )
     lead_id: int | None = Field(
         default=None,

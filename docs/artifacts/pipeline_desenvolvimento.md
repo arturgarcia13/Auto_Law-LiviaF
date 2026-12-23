@@ -8,10 +8,10 @@
 
 ## 🏛️ Princípios Arquiteturais Consolidados
 
-1. **Soberania e Privacidade de Dados**: Processamento conversacional conduzido por LLM próprio (**ChatOllama `llama3.1:8b`**) hospedado no cluster institucional AtLab/UFC, sem envio de relatos trabalhistas para APIs comerciais de terceiros ([ADR-015](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-015-migracao-llm-gemini-para-ollama.md)).
+1. **Soberania e Privacidade de Dados**: Processamento conversacional conduzido por LLM próprio (**ChatOllama `llama3.1:8b`**) hospedado no cluster institucional AtLab/UFC, sem envio de relatos trabalhistas para APIs comerciais de terceiros ([ADR-015](../adr/ADR-015-migracao-llm-gemini-para-ollama.md)).
 2. **Desenvolvimento Guiado por Testes (TDD)**: Toda rota, serviço de integração e nó de IA possui cobertura de testes automatizados via `pytest` e mocks com `respx`.
-3. **Persistência Híbrida e Resiliente**: Memória de conversação garantida por `AsyncSqliteSaver` em disco local (`data/checkpoints.sqlite`) com migração transparente para `AsyncPostgresSaver` em produção ([ADR-004](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-004-persistencia-postgresql-database-isolada.md), [ADR-014](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-014-memoria-langgraph-contexto-temporal.md)).
-4. **Idempotência e Resposta Ultra-Rápida**: Fast ACK HTTP (<50ms) para webhooks da Kommo acoplado a barreira de deduplicação em SQLite com TTL ([ADR-013](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-013-deduplicacao-idempotencia-fast-ack.md)).
+3. **Persistência Híbrida e Resiliente**: Memória de conversação garantida por `AsyncSqliteSaver` em disco local (`data/checkpoints.sqlite`) com migração transparente para `AsyncPostgresSaver` em produção ([ADR-004](../adr/ADR-004-persistencia-postgresql-database-isolada.md), [ADR-014](../adr/ADR-014-memoria-langgraph-contexto-temporal.md)).
+4. **Idempotência e Resposta Ultra-Rápida**: Fast ACK HTTP (<50ms) para webhooks da Kommo acoplado a barreira de deduplicação em SQLite com TTL ([ADR-013](../adr/ADR-013-deduplicacao-idempotencia-fast-ack.md)).
 5. **Zero Complexidade Desnecessária**: Eliminação de dependências não essenciais (Evolution API, ZapSign, ADVBOX, Redis local) em prol de APIs oficiais e estruturas nativas Python.
 
 ---
@@ -20,14 +20,14 @@
 
 | Domínio | Tecnologia Adotada | Referência |
 |---|---|---|
-| **Orquestrador de IA** | **LangGraph + FastAPI** (Python puro) | [ADR-001](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-001-orquestrador-langgraph-vs-n8n.md) |
-| **LLM Conversacional** | **ChatOllama (`llama3.1:8b`)** — Cluster AtLab/UFC | [ADR-015](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-015-migracao-llm-gemini-para-ollama.md) |
-| **Transcrição de Voz (STT)** | **Google Gemini Flash Multimodal STT** | [ADR-009](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-009-processamento-audio-gemini-stt.md) |
-| **CRM de Vendas** | **Kommo CRM API v4** (Pipeline ID `14107071`) | [ADR-008](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-008-gateway-kommo-chats.md) |
-| **Mensageria WhatsApp** | **Meta WhatsApp Cloud API (Graph API)** | [ADR-011](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-011-gateway-whatsapp-meta-cloud-api.md) |
-| **Túnel de Desenvolvimento** | **Ngrok (Domínio Estático Permanente)** | [ADR-012](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-012-tunel-estatico-ngrok.md) |
-| **Idempotência & Anti-Rajada**| **SQLite Deduplicator + Buffer Assíncrono** | [ADR-013](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-013-deduplicacao-idempotencia-fast-ack.md) |
-| **Persistência de Memória** | **`AsyncSqliteSaver`** / **`AsyncPostgresSaver`** (`add_messages`) | [ADR-014](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-014-memoria-langgraph-contexto-temporal.md) |
+| **Orquestrador de IA** | **LangGraph + FastAPI** (Python puro) | [ADR-001](../adr/ADR-001-orquestrador-langgraph-vs-n8n.md) |
+| **LLM Conversacional** | **ChatOllama (`llama3.1:8b`)** — Cluster AtLab/UFC | [ADR-015](../adr/ADR-015-migracao-llm-gemini-para-ollama.md) |
+| **Transcrição de Voz (STT)** | **Google Gemini Flash Multimodal STT** | [ADR-009](../adr/ADR-009-processamento-audio-gemini-stt.md) |
+| **CRM de Vendas** | **Kommo CRM API v4** (Pipeline ID `14107071`) | [ADR-008](../adr/ADR-008-gateway-kommo-chats.md) |
+| **Mensageria WhatsApp** | **Meta WhatsApp Cloud API (Graph API)** | [ADR-011](../adr/ADR-011-gateway-whatsapp-meta-cloud-api.md) |
+| **Túnel de Desenvolvimento** | **Ngrok (Domínio Estático Permanente)** | [ADR-012](../adr/ADR-012-tunel-estatico-ngrok.md) |
+| **Idempotência & Anti-Rajada**| **SQLite Deduplicator + Buffer Assíncrono** | [ADR-013](../adr/ADR-013-deduplicacao-idempotencia-fast-ack.md) |
+| **Persistência de Memória** | **`AsyncSqliteSaver`** / **`AsyncPostgresSaver`** (`add_messages`) | [ADR-014](../adr/ADR-014-memoria-langgraph-contexto-temporal.md) |
 | *Escopos Descontinuados* | **Evolution API**, **ZapSign**, **ADVBOX** | Cancelados / Descartados |
 
 ---
@@ -82,7 +82,7 @@ flowchart TD
 - **Escopo**:
   - Mapeamento e auditoria dos endpoints da API v4 do Kommo CRM.
   - Sincronização automática das 5 etapas da pipeline `14107071` via script `popular_templates.py`.
-  - Inserção estruturada da Ficha Trabalhista de 17 campos na timeline do lead via API de Notes (`integrations/kommo.py`).
+  - Inserção estruturada da Ficha Trabalhista de 18 campos na timeline do lead via API de Notes (`integrations/kommo.py`).
   - Criação automática de tarefas para a equipe jurídica na fase de envio de contrato.
 
 ### Fase 3 — Gateway WhatsApp & Resiliência
@@ -112,14 +112,14 @@ flowchart TD
 - **Status**: ✅ **Concluída**
 - **Escopo**:
   - Instalação e integração da biblioteca oficial `langchain-ollama`.
-  - Conexão autenticada via Bearer Token com o cluster institucional AtLab/UFC (`https://cumbuco.ollama.atlab.ufc.br/ollama`).
+  - Conexão autenticada via Bearer Token com o cluster institucional AtLab/UFC (`https://ollama.exemplo.br/ollama`).
   - Adoção do modelo de ponta em português brasileiro **`llama3.1:8b`** como motor padrão de raciocínio jurídico.
   - Manutenção de fallback seguro em camadas para 100% de disponibilidade.
 
 ### Fase 7 — Limpeza e Higienização Técnica do Repositório
 - **Status**: ✅ **Concluída**
 - **Escopo**:
-  - Unificação dos gerenciadores de templates em [`app/services/templates.py`](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/app/services/templates.py) e remoção da duplicata legada `template_manager.py`.
+  - Unificação dos gerenciadores de templates em [`app/services/templates.py`](../../app/services/templates.py) e remoção da duplicata legada `template_manager.py`.
   - Expurgo dos schemas órfãos de ZapSign em `app/schemas/lead.py`.
   - Limpeza de variáveis obsoletas de ZapSign, ADVBOX e Evolution API em `.env.test` e docstrings.
   - Remoção de logs temporários residuais na raiz.

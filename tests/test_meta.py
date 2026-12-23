@@ -31,7 +31,7 @@ def mock_meta_env() -> Any:
 @pytest.mark.asyncio
 async def test_meta_send_texto_sucesso() -> None:
     """Verifica envio de mensagem de texto com captura de wamid."""
-    recipient = "5585984347149"
+    recipient = "5585900000001"
     text = "Olá! Como posso ajudar você hoje?"
 
     mock_response = {
@@ -57,7 +57,7 @@ async def test_meta_send_texto_sucesso() -> None:
 @pytest.mark.asyncio
 async def test_meta_send_template_sucesso() -> None:
     """Verifica envio de template HSM aprovado com parâmetros de corpo."""
-    recipient = "5585984347149"
+    recipient = "5585900000001"
     template_name = "automacao_formulario_743t0b"
     params = ["Carlos Santos", "Advocacia Trabalhista"]
 
@@ -96,13 +96,13 @@ async def test_meta_send_sem_credenciais() -> None:
             ValueError,
             match="META_PHONE_NUMBER_ID ou META_WHATSAPP_TOKEN não configurados",
         ):
-            await meta_send(to="5585984347149", text="Teste")
+            await meta_send(to="5585900000001", text="Teste")
 
 
 @pytest.mark.asyncio
 async def test_meta_send_erro_api() -> None:
     """Verifica tratamento gracioso quando a Graph API retorna erro HTTP."""
-    recipient = "5585984347149"
+    recipient = "5585900000001"
 
     with respx.mock(assert_all_called=True) as respx_mock:
         respx_mock.post(BASE_URL).respond(

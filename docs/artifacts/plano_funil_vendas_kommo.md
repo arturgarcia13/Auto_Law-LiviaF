@@ -11,7 +11,7 @@
 
 Adequar a automação comercial com IA do escritório da **Dra. Lívia França** à estrutura real do seu **'FUNIL DE VENDAS' (Pipeline ID: 14107071)** no Kommo CRM, com:
 1. **Resgate Único de IDs das Etapas via API da Kommo** com gravação persistente das variáveis diretamente no arquivo `.env` local.
-2. **Preenchimento Dinâmico e Conversacional da Ficha Trabalhista** (17 campos extraídos naturalmente ao longo do diálogo, sem postura de formulário rígido).
+2. **Preenchimento Dinâmico e Conversacional da Ficha Trabalhista** (18 campos extraídos naturalmente ao longo do diálogo, sem postura de formulário rígido).
 3. **Resgate Único e Estruturado de Modelos de Chat** salvos em JSON local (`app/data/chat_templates.json`) via script em `/scripts`.
 4. **Assistência Jurídica Especializada em Direito do Trabalho** com acolhimento empático e esclarecimento de dúvidas no mesmo turno.
 
@@ -178,7 +178,7 @@ flowchart TD
         
         LangGraphAgent --> EtapasAction{"Etapa Atual"}
         EtapasAction -- "1. Entrada / 2. Viabilidade" --> KommoMsg["📤 Resposta + Dúvidas + Diálogo"]
-        EtapasAction -- "3. Qualificado" --> KommoNota["📋 Inserir Ficha Oficial (17 campos) no CRM"]
+        EtapasAction -- "3. Qualificado" --> KommoNota["📋 Inserir Ficha Oficial (18 campos) no CRM"]
         EtapasAction -- "4. Oferta Contrato" --> KommoOferta["📤 Enviar Proposta de Honorários"]
         EtapasAction -- "5. Envio Contrato" --> KommoHandoff["🚨 Pausar Bot + Criar Tarefa para Advogado"]
     end

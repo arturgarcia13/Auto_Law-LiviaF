@@ -10,7 +10,7 @@ from app.main import app
 
 @pytest.mark.asyncio
 async def test_root_retorna_200() -> None:
-    """Verifica se a rota raiz responde com status 200 e allowed_phones."""
+    """Verifica se a rota raiz responde 200 e não expõe telefones."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.get("/")
@@ -18,7 +18,7 @@ async def test_root_retorna_200() -> None:
         data = response.json()
         assert data["status"] == "running"
         assert "Auto Law" in data["app"]
-        assert "allowed_phones" in data
+        assert "allowed_phones" not in data
         assert data["version"] == "0.2.0"
 
 

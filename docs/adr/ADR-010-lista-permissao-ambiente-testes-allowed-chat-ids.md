@@ -61,7 +61,7 @@ Adotamos a **Alternativa 3** como padrão arquitetural do projeto Auto_Law.
        "status": "ignored",
        "reason": "chat_not_in_allowlist",
        "chat_id": "999999",
-       "telefone": "5585999999999"
+       "telefone": "5585900000003"
      }
      ```
    - Um log informativo em nível `INFO` é registrado para auditoria sem gerar ruído ou erros.

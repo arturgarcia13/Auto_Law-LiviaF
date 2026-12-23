@@ -78,7 +78,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     if db_url:
         try:
-            logger.info("Configurando persistência para %s...", db_url)
+            logger.info("DATABASE_URL definida. A versão atual usa SQLite para o histórico.")
             from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver  # noqa: F401
             # Se Postgres necessitar de setup assíncrono complexo, mantemos fallback
         except Exception as exc:
@@ -149,14 +149,11 @@ app.include_router(admin.router)
 
 @app.get("/")
 async def root() -> dict[str, Any]:
-    """Endpoint raiz para validação de status da aplicação e lista de telefones permitidos."""
-    allowed_env = os.getenv("ALLOWED_PHONES", "")
-    allowed_phones = [p.strip() for p in allowed_env.split(",") if p.strip()]
+    """Endpoint raiz para validação de status da aplicação."""
     return {
         "ok": True,
         "app": "Auto Law — Dra. Lívia França",
         "status": "running",
         "version": "0.2.0",
-        "allowed_phones": allowed_phones,
     }
 

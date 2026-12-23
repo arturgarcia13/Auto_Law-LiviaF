@@ -57,7 +57,7 @@ async def meta_send(
     """Envia mensagem de texto ou template HSM através da Meta WhatsApp Cloud API.
 
     Args:
-        to: Número de telefone do destinatário com DDI (ex: "5585984347149").
+        to: Número de telefone do destinatário com DDI (ex: "5585900000001").
         text: Conteúdo textual da mensagem simples.
         template_name: Nome do template aprovado na Meta (ex: "automacao_formulario_743t0b").
         template_lang: Código do idioma do template (padrão: "pt_BR").

@@ -17,7 +17,7 @@ Anteriormente, utilizou-se o Cloudflare Quick Tunnel (`cloudflared tunnel --url 
 
 ## 🎯 Decisão
 1. **Adoção do Ngrok com Domínio Estático Gratuito**: Utilização do **Ngrok** com o domínio estático permanente vinculado à conta do usuário (`quickness-serrated-felt-tip.ngrok-free.dev`).
-2. **Orquestração Automatizada via PowerShell ([`start_tunnel.ps1`](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/start_tunnel.ps1))**:
+2. **Orquestração Automatizada via PowerShell ([`start_tunnel.ps1`](../../start_tunnel.ps1))**:
    - Inicialização conjunta do servidor FastAPI (Uvicorn) na porta 8000 com `--reload`.
    - Execução do Ngrok utilizando a flag moderna `--url quickness-serrated-felt-tip.ngrok-free.dev`.
    - Encerramento prévio de instâncias antigas para evitar conflitos de porta (`ERR_NGROK_334`).

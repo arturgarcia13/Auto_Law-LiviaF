@@ -1,7 +1,7 @@
 """Script de Teste e Validação da Camada 2: Google Gemini LLM & Extração Trabalhista.
 
 Valida a conexão com o Gemini, o System Prompt da Dra. Lívia França e a
-extração estruturada dos 17 campos da Ficha de Qualificação Trabalhista.
+extração estruturada dos 18 campos da Ficha de Qualificação Trabalhista.
 """
 
 from __future__ import annotations
@@ -90,14 +90,14 @@ async def testar_resposta_conversacional(client: genai.Client, mensagem_cliente:
 
 
 async def testar_extracao_17_campos(client: genai.Client, relato_completo: str) -> dict[str, Any]:
-    """Testa a extração estruturada dos 17 campos trabalhistas em formato JSON."""
+    """Testa a extração estruturada dos 18 campos trabalhistas em formato JSON."""
     print(f"\n{'='*80}")
     print(f"📋 [TESTE 2] Extração Estruturada dos 17 Campos Trabalhistas")
     print(f"{'='*80}")
     print(f"📖 Relato do Caso:\n{relato_completo}\n")
 
     prompt_extracao = f"""Você é um extrator de dados jurídicos trabalhistas.
-Analise a conversa/relato abaixo e extraia com precisão os 17 campos em formato JSON estrito:
+Analise a conversa/relato abaixo e extraia com precisão os 18 campos em formato JSON estrito:
 1. data_entrada: str ou null
 2. data_saida: str ou null
 3. funcao: str ou null

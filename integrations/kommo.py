@@ -106,7 +106,7 @@ async def add_kommo_note(
                     wamid,
                 )
             else:
-                logger.warning("Kommo add_kommo_note status=%s: %s", r.status_code, r.text)
+                logger.warning("Kommo add_kommo_note status=%s", r.status_code)
             return {"ok": is_ok, "status": r.status_code, "body": r.text}
     except Exception as exc:
         logger.error("Erro na requisição add_kommo_note: %s", exc)
