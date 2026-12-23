@@ -138,7 +138,7 @@ async def test_analise_viabilidade_node_caso_qualificado_avanca_fase() -> None:
 
 @pytest.mark.asyncio
 async def test_lead_qualificado_node_insere_ficha_oficial_no_kommo_e_move_para_oferta() -> None:
-    """Verifica se lead qualificado insere a Ficha de 17 campos no Kommo e vai para oferta."""
+    """Verifica se lead qualificado insere a Ficha de 18 campos no Kommo e vai para oferta."""
     ficha_completa: FichaTrabalhista = {
         "data_entrada": "01/02/2021",
         "data_saida": "15/07/2023",
@@ -309,7 +309,7 @@ def test_tools_aceitar_oferta_contrato() -> None:
 
 
 def test_tools_gerar_ficha_oficial() -> None:
-    """Verifica formatação padrão da Ficha Oficial com todos os 17 campos."""
+    """Verifica formatação padrão da Ficha Oficial com todos os 18 campos."""
     ficha = {
         "data_entrada": "10/01/2020",
         "data_saida": "10/01/2023",
@@ -358,7 +358,7 @@ def test_tools_atualizar_kommo_e_transbordo() -> None:
 
 
 def test_criar_ficha_vazia_possui_todos_os_campos() -> None:
-    """Verifica se a ficha vazia contém os 17 campos oficiais."""
+    """Verifica se a ficha vazia contém os 18 campos oficiais."""
     ficha = criar_ficha_vazia()
     campos_esperados = [
         "data_entrada",

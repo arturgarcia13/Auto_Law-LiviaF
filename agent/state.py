@@ -7,7 +7,7 @@ from typing_extensions import TypedDict
 
 FaseLead = Literal[
     "leads_entrada",  # Nova conversa recebida no WhatsApp
-    "analise_viabilidade",  # Diálogo natural, investigação dos 17 campos e análise jurídica
+    "analise_viabilidade",  # Diálogo natural, investigação dos 18 campos e análise jurídica
     "lead_qualificado",  # Caso viável confirmado, Ficha Oficial gerada no CRM
     "oferta_contrato",  # Apresentação da proposta de honorários no êxito
     "envio_contrato",  # Humano assume (humano_ativo=True) e tarefa criada no Kommo
@@ -21,7 +21,7 @@ FaseLead = Literal[
 
 
 class FichaTrabalhista(TypedDict, total=False):
-    """Estrutura oficial dos 17 campos de qualificação da Dra. Lívia França."""
+    """Estrutura oficial dos 18 campos de qualificação da Dra. Lívia França."""
 
     data_entrada: str | None
     data_saida: str | None
@@ -58,6 +58,8 @@ class LeadState(TypedDict, total=False):
     ficha: FichaTrabalhista
     motivo_inviabilidade: str | None
     aceitou_oferta: bool
+    oferta_enviada: bool
+    nota_inviabilidade_criada: bool
 
     # Campos complementares e retrocompatibilidade
     dados_triagem: dict[str, Any]

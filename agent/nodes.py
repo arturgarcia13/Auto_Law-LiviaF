@@ -11,7 +11,17 @@ from google import genai
 from google.genai import types
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 
-from agent.prompts import SYSTEM_PROMPT_LIVIA_FRANCA
+from agent.extracao import (
+    analisar_conversa,
+    cliente_aceitou,
+    ficha_tem_minimo,
+    juntar_ficha,
+)
+from agent.prompts import (
+    MENSAGEM_ENVIO_CONTRATO,
+    PROMPT_OFERTA_HONORARIOS,
+    SYSTEM_PROMPT_LIVIA_FRANCA,
+)
 from agent.state import (
     FichaTrabalhista,
     LeadState,
@@ -134,21 +144,8 @@ async def leads_entrada_node(state: LeadState) -> dict[str, Any]:
     }
 
 
-async def analise_viabilidade_node(state: LeadState) -> dict[str, Any]:
-    """Nó 2: Análise de Viabilidade.
-
-    Conduz o diálogo conversacional fluido com o Google Gemini Flash,
-    investiga dinamicamente os 17 campos da Ficha e responde com acolhimento.
-    """
-    logger.info("🔍 [NÓ 2: ANÁLISE DE VIABILIDADE] Analisando relato trabalhista...")
-    ficha_atual: FichaTrabalhista = criar_ficha_vazia()
-    if "ficha" in state and isinstance(state["ficha"], dict):
-        ficha_atual.update(state["ficha"])
-
-    lead_id = state.get("lead_id")
-    motivo_inviavel = state.get("motivo_inviabilidade")
-    messages = list(state.get("messages", []))
-
+async def _gerar_resposta(messages: list[Any], orientacao: str = "") -> str:
+    """Gera a próxima mensagem ao cliente: Ollama, depois Gemini. Vazio se ambos falharem."""
     agora_str = formatar_data_brasil()
     instrucao_sistema = (
         f"{SYSTEM_PROMPT_LIVIA_FRANCA}\n\n"
@@ -161,9 +158,11 @@ async def analise_viabilidade_node(state: LeadState) -> dict[str, Any]:
         f"'[inserir data de hoje]', '[data]', '[horário]' ou quaisquer colchetes [ ].\n"
         f"2. Utilize sempre a data e horário reais informados ({agora_str}) para "
         f"análise de prazos, prescrição ou menções temporais ao cliente.\n"
-        f"3. Responda com a mensagem definitiva, completa, suscinta e pronta para envio ao cliente.\n"
-        f"SEJA SUSCINTO, CLARO E DIRETO. EVITE MENSAGENS LONGAS."
+        f"3. Responda com a mensagem definitiva, completa, sucinta e pronta para envio.\n"
+        "SEJA SUCINTO, CLARO E DIRETO. EVITE MENSAGENS LONGAS."
     )
+    if orientacao:
+        instrucao_sistema += f"\n\nETAPA ATUAL: {orientacao}"
 
     resposta_texto = ""
     chat_model = _build_chat_model()
@@ -194,7 +193,7 @@ async def analise_viabilidade_node(state: LeadState) -> dict[str, Any]:
             ai_response = await chat_model.ainvoke(prompt_messages)
             if ai_response and ai_response.content:
                 resposta_texto = str(ai_response.content).strip()
-                logger.info("✅ [OLLAMA RESPOSTA GERADA]: '%s'", resposta_texto)
+                logger.info("✅ [OLLAMA] Resposta gerada (%d caracteres).", len(resposta_texto))
         except Exception as exc:
             logger.error("❌ [OLLAMA ERRO]: %s", exc)
 
@@ -228,10 +227,54 @@ async def analise_viabilidade_node(state: LeadState) -> dict[str, Any]:
                 )
                 if resp and resp.text:
                     resposta_texto = resp.text.strip()
-                    logger.info("✅ [GEMINI FALLBACK RESPOSTA GERADA]: '%s'", resposta_texto)
+                    logger.info("✅ [GEMINI] Resposta gerada (%d caracteres).", len(resposta_texto))
             except Exception as exc:
                 logger.error("❌ [GEMINI ERRO]: %s", exc)
 
+    return resposta_texto
+
+
+async def analise_viabilidade_node(state: LeadState) -> dict[str, Any]:
+    """Nó 2: Análise de Viabilidade.
+
+    Lê a conversa, preenche a ficha e classifica o caso. Se o caso é viável e a ficha tem os
+    dados mínimos, avança o funil. Caso contrário, responde e continua a investigação.
+    """
+    logger.info("🔍 [NÓ 2: ANÁLISE DE VIABILIDADE] Analisando relato trabalhista...")
+    ficha_atual: FichaTrabalhista = criar_ficha_vazia()
+    if "ficha" in state and isinstance(state["ficha"], dict):
+        ficha_atual.update(state["ficha"])
+
+    lead_id = state.get("lead_id")
+    motivo_inviavel = state.get("motivo_inviabilidade")
+    messages = list(state.get("messages", []))
+    nota_pendente = bool(motivo_inviavel) and not state.get("nota_inviabilidade_criada")
+
+    if messages:
+        analise = await analisar_conversa(_build_chat_model(), messages, formatar_data_brasil())
+        if analise:
+            ficha_atual = juntar_ficha(ficha_atual, analise.ficha)
+            if analise.viabilidade == "viavel" and ficha_tem_minimo(ficha_atual):
+                logger.info("✅ [CASO QUALIFICADO] Ficha mínima completa e caso viável.")
+                return {
+                    "fase": "lead_qualificado",
+                    "ficha": ficha_atual,
+                    "motivo_inviabilidade": None,
+                    "humano_ativo": False,
+                }
+            if analise.viabilidade == "inviavel" and not motivo_inviavel:
+                motivo_inviavel = analise.motivo or "Caso classificado como inviável."
+                nota_pendente = True
+            elif analise.viabilidade != "inviavel":
+                # O cliente pode corrigir uma data: a classificação antiga deixa de valer.
+                motivo_inviavel, nota_pendente = None, False
+
+    orientacao = (
+        "o caso parece inviável. Explique com empatia, sem prometer resultado."
+        if motivo_inviavel
+        else ""
+    )
+    resposta_texto = await _gerar_resposta(messages, orientacao)
     if not resposta_texto:
         # Resposta amigável padrão se LLM estiver offline ou sem chave
         resposta_texto = (
@@ -245,7 +288,7 @@ async def analise_viabilidade_node(state: LeadState) -> dict[str, Any]:
     # Caso identificado como inviável
     if motivo_inviavel:
         logger.warning("⚠️ [CASO INVIÁVEL DETECTADO] Motivo: '%s'", motivo_inviavel)
-        if lead_id:
+        if lead_id and nota_pendente:
             try:
                 texto_nota = (
                     f"⚠️ PARECER DA IA — CASO INVIÁVEL (Dra. Lívia França)\n\n"
@@ -260,6 +303,7 @@ async def analise_viabilidade_node(state: LeadState) -> dict[str, Any]:
         return {
             "fase": "analise_viabilidade",
             "motivo_inviabilidade": motivo_inviavel,
+            "nota_inviabilidade_criada": True,
             "ficha": ficha_atual,
             "messages": messages,
             "humano_ativo": False,
@@ -279,13 +323,16 @@ async def analise_viabilidade_node(state: LeadState) -> dict[str, Any]:
     # Caso continue em diálogo investigativo
     campos_preenchidos = [k for k, v in ficha_atual.items() if v]
     logger.info(
-        "💬 [VIABILIDADE EM ANDAMENTO] %d de 17 campos identificados: %s",
+        "💬 [VIABILIDADE EM ANDAMENTO] %d de %d campos identificados: %s",
         len(campos_preenchidos),
+        len(ficha_atual),
         campos_preenchidos,
     )
     return {
         "fase": "analise_viabilidade",
         "ficha": ficha_atual,
+        "motivo_inviabilidade": None,
+        "nota_inviabilidade_criada": False,
         "messages": messages,
         "humano_ativo": False,
     }
@@ -294,10 +341,10 @@ async def analise_viabilidade_node(state: LeadState) -> dict[str, Any]:
 async def lead_qualificado_node(state: LeadState) -> dict[str, Any]:
     """Nó 3: Lead Qualificado.
 
-    Compila a Ficha Oficial da Dra. Lívia França com os 17 campos,
+    Compila a Ficha Oficial da Dra. Lívia França com os 18 campos,
     insere a Ficha como Nota na timeline do lead no Kommo e transita para 'oferta_contrato'.
     """
-    logger.info("⭐ [NÓ 3: LEAD QUALIFICADO] Formatando Ficha Oficial de 17 campos...")
+    logger.info("⭐ [NÓ 3: LEAD QUALIFICADO] Formatando Ficha Oficial de 18 campos...")
     ficha_atual: FichaTrabalhista = state.get("ficha") or criar_ficha_vazia()
     ficha_formatada = formatar_ficha_oficial(ficha_atual)
 
@@ -320,11 +367,15 @@ async def lead_qualificado_node(state: LeadState) -> dict[str, Any]:
 async def oferta_contrato_node(state: LeadState) -> dict[str, Any]:
     """Nó 4: Oferta de Contrato.
 
-    Apresenta a proposta de honorários no modelo de êxito (ad exitum).
-    Se o cliente confirmou o aceite (aceitou_oferta = True), transita para 'envio_contrato'.
-    Caso contrário, permanece em 'oferta_contrato' prestando esclarecimentos sobre a contratação.
+    Na primeira passagem, apresenta a proposta de honorários no êxito (ad exitum).
+    Depois, lê a resposta do cliente: o aceite claro transita para 'envio_contrato', e
+    qualquer outra resposta recebe um esclarecimento.
     """
+    messages = list(state.get("messages", []))
+    oferta_enviada = state.get("oferta_enviada", False)
     aceitou = state.get("aceitou_oferta", False)
+    if not aceitou and oferta_enviada:
+        aceitou = await cliente_aceitou(_build_chat_model(), messages)
     status_str = "ACEITO" if aceitou else "AGUARDANDO/ESCLARECENDO"
     logger.info("📝 [NÓ 4: OFERTA DE CONTRATO] Status de aceite: %s", status_str)
 
@@ -336,9 +387,19 @@ async def oferta_contrato_node(state: LeadState) -> dict[str, Any]:
             "humano_ativo": False,
         }
 
+    resposta = PROMPT_OFERTA_HONORARIOS
+    if oferta_enviada:
+        orientacao = "a proposta de honorários já foi apresentada. Esclareça a dúvida do cliente."
+        resposta = await _gerar_resposta(messages, orientacao) or (
+            "Claro, fique à vontade para perguntar. "
+            "Quando quiser seguir, é só confirmar e preparamos o contrato."
+        )
+
     return {
         "fase": "oferta_contrato",
         "aceitou_oferta": False,
+        "oferta_enviada": True,
+        "messages": [{"role": "assistant", "content": resposta}],
         "humano_ativo": False,
     }
 
@@ -366,6 +427,7 @@ async def envio_contrato_node(state: LeadState) -> dict[str, Any]:
 
     return {
         "fase": "envio_contrato",
+        "messages": [{"role": "assistant", "content": MENSAGEM_ENVIO_CONTRATO}],
         "humano_ativo": True,
     }
 
