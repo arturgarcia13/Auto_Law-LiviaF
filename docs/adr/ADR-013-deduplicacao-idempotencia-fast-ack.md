@@ -16,7 +16,7 @@ Durante a operação de integração com a Kommo CRM e WhatsApp em tempo real, c
 
 ## 🎯 Decisão
 1. **Idempotência em Dois Níveis (L1 RAM + L2 SQLite)**:
-   - Criação do serviço singleton [`MessageDeduplicator`](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/app/services/deduplication.py) combinando cache em memória RAM (**L1**) e banco SQLite persistente em disco em `data/deduplication.sqlite` (**L2**) em modo WAL.
+   - Criação do serviço singleton [`MessageDeduplicator`](../../app/services/deduplication.py) combinando cache em memória RAM (**L1**) e banco SQLite persistente em disco em `data/deduplication.sqlite` (**L2**) em modo WAL.
    - Mesmo que o servidor sofra *reloads* de desenvolvimento (`--reload`) ou seja reiniciado, o banco SQLite preserva o histórico de IDs processados e seus prazos de expiração TTL (15 minutos).
    - Extração do identificador oficial da mensagem no Kommo (`message_id = item.get("id")`) e cálculo de hash SHA-256 sobre a tupla `(chat_id, texto, timestamp)`.
    - Mensagens com ID já registrado ou em processamento são descartadas imediatamente com status `duplicate_message` e log explicativo `⏭️ [MENSAGEM DUPLICADA IGNORADA]`.

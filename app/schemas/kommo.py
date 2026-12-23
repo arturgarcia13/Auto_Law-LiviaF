@@ -26,7 +26,7 @@ def is_phone_allowed(phone: str | None) -> bool:
 
     Se ALLOWED_PHONES não estiver configurada no ambiente (ou for '*' ou vazia),
     permite todos os números (modo produção).
-    Se configurada (ex: ALLOWED_PHONES=5585984347149,558596967995),
+    Se configurada (ex: ALLOWED_PHONES=5585900000001,558500000002),
     apenas os números listados serão aceitos.
     """
     allowed_env = (os.getenv("ALLOWED_PHONES") or "").strip()

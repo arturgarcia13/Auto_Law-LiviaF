@@ -40,7 +40,7 @@ KOMMO_LONG_LIVED_TOKEN = os.environ.get("KOMMO_LONG_LIVED_TOKEN", "")
 # Allowlist de teste: separar por vírgula. Exemplo:
 # ALLOWED_CHAT_IDS=5520658f-3626-4c5c-b212-83c479ad6218,abc-123
 # ALLOWED_LEAD_IDS=20429066,12345
-# ALLOWED_PHONES=5585984347149,5511999999999
+# ALLOWED_PHONES=5585900000001,5511999999999
 ALLOWED_CHAT_IDS: List[str] = [x.strip() for x in os.environ.get("ALLOWED_CHAT_IDS", "").split(",") if x.strip()]
 ALLOWED_LEAD_IDS: List[int] = [int(x.strip()) for x in os.environ.get("ALLOWED_LEAD_IDS", "").split(",") if x.strip().isdigit()]
 ALLOWED_PHONES: List[str] = [x.strip() for x in os.environ.get("ALLOWED_PHONES", "").split(",") if x.strip()]
@@ -188,8 +188,8 @@ async def send_message(body: dict):
     """
     Envia mensagem de texto ou template pela Meta Cloud API.
     Body examples:
-      { "to": "5585984347149", "text": "Olá!" }
-      { "to": "5585984347149", "template_name": "automacao_formulario_743t0b", "template_lang": "pt_BR", "params": ["João"] }
+      { "to": "5585900000001", "text": "Olá!" }
+      { "to": "5585900000001", "template_name": "automacao_formulario_743t0b", "template_lang": "pt_BR", "params": ["João"] }
       { "lead_id": 20429066, "text": "Olá!" }
     """
     to = body.get("to")

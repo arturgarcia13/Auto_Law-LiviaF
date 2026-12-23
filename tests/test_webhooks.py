@@ -22,7 +22,7 @@ def mock_webhook_env() -> Any:
             {
                 "KOMMO_WEBHOOK_SECRET": "teste123",
                 "ADMIN_SECRET_TOKEN": "admin_token_123",
-                "ALLOWED_PHONES": "5511999999999,5521988887777,5585984347149",
+                "ALLOWED_PHONES": "5511999999999,5521988887777,5585900000001",
                 "META_PHONE_NUMBER_ID": "1226609120527127",
                 "META_WHATSAPP_TOKEN": "fake_meta_token",
                 "GEMINI_API_KEY": "",
@@ -186,7 +186,7 @@ async def test_filtro_allowed_phones(
     transport = ASGITransport(app=app)
 
     # 1. Configura lista de permissão apenas com um número diferente
-    monkeypatch.setenv("ALLOWED_PHONES", "5585984347149")
+    monkeypatch.setenv("ALLOWED_PHONES", "5585900000001")
 
     # Validação direta da regra de negócio: telefone não autorizado (5511999999999)
     payload_bloqueado = KommoMessagePayload.model_validate(mock_kommo_text_payload)
@@ -197,9 +197,9 @@ async def test_filtro_allowed_phones(
     # Limpa deduplicação para permitir teste isolado do webhook autorizado
     deduplicator.clear()
 
-    # Telefone autorizado (5585984347149) via webhook Fast ACK
+    # Telefone autorizado (5585900000001) via webhook Fast ACK
     payload_autorizado = dict(mock_kommo_text_payload)
-    payload_autorizado["phone"] = "5585984347149"
+    payload_autorizado["phone"] = "5585900000001"
     with (
         patch("app.routers.kommo.meta_send", new_callable=AsyncMock) as mock_meta_send,
         patch("app.routers.kommo.add_kommo_note", new_callable=AsyncMock),
@@ -224,7 +224,7 @@ async def test_endpoint_send_sem_token_bloqueia() -> None:
     """Verifica se /send rejeita disparos sem token de autenticação (HTTP 401)."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        payload = {"to": "5585984347149", "text": "Mensagem não autorizada"}
+        payload = {"to": "5585900000001", "text": "Mensagem não autorizada"}
         response = await client.post("/send", json=payload)
         assert response.status_code == 401
         assert response.json()["detail"] == "unauthorized"
@@ -248,7 +248,7 @@ async def test_endpoint_send_com_token_e_allowlist_sucesso() -> None:
 
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             payload = {
-                "to": "5585984347149",
+                "to": "5585900000001",
                 "text": "Olá! Teste de envio manual",
                 "lead_id": 20429066,
             }
@@ -258,7 +258,7 @@ async def test_endpoint_send_com_token_e_allowlist_sucesso() -> None:
             assert data["ok"] is True
             assert data["result"]["wamid"] == "wamid.SEND_MSG_123"
             mock_meta_send.assert_awaited_once_with(
-                to="5585984347149",
+                to="5585900000001",
                 text="Olá! Teste de envio manual",
                 template_name=None,
                 template_lang="pt_BR",
@@ -296,7 +296,7 @@ async def test_filtro_allowed_chat_id_sem_telefone_resolvido_via_contato() -> No
         patch(
             "app.routers.kommo.buscar_telefone_contato",
             new_callable=AsyncMock,
-            return_value="+558584347149",
+            return_value="+558500000004",
         ) as mock_buscar_tel,
         patch("app.routers.kommo.meta_send", new_callable=AsyncMock) as mock_meta,
         patch("app.routers.kommo.add_kommo_note", new_callable=AsyncMock) as mock_note,
@@ -304,7 +304,7 @@ async def test_filtro_allowed_chat_id_sem_telefone_resolvido_via_contato() -> No
             "os.environ",
             {
                 "ALLOWED_CHAT_ID": "5520658f-3626-4c5c-b212-83c479ad6218",
-                "ALLOWED_PHONES": "5585984347149,558584347149",
+                "ALLOWED_PHONES": "5585900000001,558500000004",
             },
         ),
     ):

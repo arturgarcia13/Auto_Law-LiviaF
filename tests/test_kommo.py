@@ -68,7 +68,7 @@ async def test_enviar_mensagem_via_meta_quando_telefone_fornecido() -> None:
     """Verifica envio de mensagem priorizando Meta Cloud API se recipient_phone for passado."""
     chat_id = 998877
     texto = "Olá! Como podemos te ajudar?"
-    phone = "5585984347149"
+    phone = "5585900000001"
     meta_url = "https://graph.facebook.com/v21.0/1226609120527127/messages"
 
     with respx.mock(assert_all_called=True) as respx_mock:
@@ -100,7 +100,7 @@ async def test_enviar_mensagem_fallback_sem_telefone() -> None:
 
 @pytest.mark.asyncio
 async def test_formatar_e_criar_nota_ficha_trabalhista() -> None:
-    """Verifica formatação completa dos 17 campos e inserção da nota no CRM."""
+    """Verifica formatação completa dos 18 campos e inserção da nota no CRM."""
     lead_id = 554433
     ficha = {
         "data_entrada": "01/02/2021",

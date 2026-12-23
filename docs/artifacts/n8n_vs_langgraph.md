@@ -224,4 +224,4 @@ Pelos seguintes motivos específicos para este projeto:
 
 ## Próximo passo
 
-Diga qual opção prefere e eu atualizo o [PLANO_AUTOMACAO.md](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/PLANO_AUTOMACAO.md) com a arquitetura escolhida e começo a implementação.
+Diga qual opção prefere e eu atualizo o [PLANO_AUTOMACAO.md](../../PLANO_AUTOMACAO.md) com a arquitetura escolhida e começo a implementação.

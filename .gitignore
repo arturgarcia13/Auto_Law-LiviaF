@@ -66,3 +66,6 @@ caddy_data/
 data/*.sqlite*
 data/*.db
 
+
+# Auditoria da conta Kommo (dados internos do escritório)
+kommo_endpoints_audit.json

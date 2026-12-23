@@ -1,7 +1,7 @@
 # ADR-008: Gateway WhatsApp via API de Conversas do Kommo CRM (em substituição à Evolution API)
 
 ## 📌 Status
-**Aceito** (2026-08-31) — Substitui [ADR-002](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-002-gateway-whatsapp-evolution-baileys.md)
+**Aceito** (2026-08-31) — Substitui [ADR-002](ADR-002-gateway-whatsapp-evolution-baileys.md)
 
 ---
 

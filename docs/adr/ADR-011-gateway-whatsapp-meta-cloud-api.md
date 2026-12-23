@@ -1,7 +1,7 @@
 # ADR-011: Gateway WhatsApp via Meta Cloud API e Sincronização Kommo CRM
 
 ## 📌 Status
-**Aceito** (2026-09-02) — Substitui [ADR-008](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-008-gateway-kommo-chats.md) e [ADR-010](file:///C:/Users/ATLAB-USUARIO.DESKTOP-P2H460F/Documents/PROJECTS/Auto_Law-LiviaF/docs/adr/ADR-010-lista-permissao-ambiente-testes-allowed-chat-ids.md)
+**Aceito** (2026-09-02) — Substitui [ADR-008](ADR-008-gateway-kommo-chats.md) e [ADR-010](ADR-010-lista-permissao-ambiente-testes-allowed-chat-ids.md)
 
 ---
 
