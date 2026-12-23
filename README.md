@@ -1,105 +1,101 @@
-# 🏛️ Auto_Law — Dra. Lívia França
+# Auto_Law
 
-Automação comercial e jurídica ponta a ponta para escritório de advocacia trabalhista, integrando qualificação de leads por IA no WhatsApp via Meta Cloud API, coleta estruturada de 17 campos trabalhistas, e sincronização automática com o Kommo CRM (funil, notas com `wamid` e tarefas para envio de contratos).
+[![testes](https://github.com/arturgarcia13/Auto_Law-LiviaF/actions/workflows/testes.yml/badge.svg)](https://github.com/arturgarcia13/Auto_Law-LiviaF/actions/workflows/testes.yml)
 
----
+Agente de IA que faz o primeiro atendimento de um escritório de advocacia trabalhista pelo WhatsApp. Ele ouve o relato do cliente, preenche uma ficha de 18 campos, apresenta a proposta de honorários e passa o caso para a advogada no CRM.
 
-## 🧭 Acesso Rápido à Documentação
+Desenvolvi o projeto para o escritório da Dra. Lívia França, que autorizou a divulgação.
 
-Toda a documentação técnica e decisões de projeto estão centralizadas na pasta [`docs/`](docs/):
+*In English: a WhatsApp intake agent for a labor-law firm, built with LangGraph, FastAPI and Kommo CRM. The LLM reads the conversation. Plain code decides when a case moves forward.*
 
-* 🏛️ **[Plano Geral de Automação](docs/artifacts/plano_automacao_livia_franca.md)** — Arquitetura completa, fluxos, system prompts e mapeamento de APIs.
-* 📑 **[Architecture Decision Records (ADRs)](docs/adr/README.md)** — Decisões arquiteturais registradas ([ADR-011: Meta Cloud API](docs/adr/ADR-011-gateway-whatsapp-meta-cloud-api.md), LangGraph, etc.).
-* 📚 **[Central de Documentação (docs/README.md)](docs/README.md)** — Índice navegável de todos os documentos.
+## O problema
 
----
+Quem procura um advogado trabalhista conta a história aos poucos, muitas vezes por áudio e fora do horário comercial. A equipe precisa ler tudo, perguntar o que falta e copiar os dados para o CRM antes de saber se o caso é viável.
 
-## 🧱 Stack Tecnológica
+## Como funciona
 
-| Componente | Tecnologia | Papel no Sistema |
-|---|---|---|
-| **API Server** | FastAPI (Python 3.12+) | Endpoints HTTP (`/kommo/webhook`, `/send`, `/health`), webhooks e routers |
-| **Agente de IA** | LangGraph + Google Gemini Flash | Máquina de estados conversacional e qualificação de 17 campos da ficha |
-| **WhatsApp Gateway** | Meta WhatsApp Cloud API (Graph API) | Recepção e envio oficial de mensagens de texto e templates HSM |
-| **CRM Comercial** | Kommo CRM API v4 | Gestão de leads, etapas do funil, tarefas urgentes e timeline de notas |
-| **Transcrição STT** | Google Gemini Multimodal Flash | Transcrição assíncrona nativa de mensagens de voz/áudio |
-| **Buffer & Cache** | Redis 7 | Agrupamento de mensagens simultâneas em rajada (debounce) |
-| **Persistência** | PostgreSQL 16 (`autolaw`) | Checkpointing de estados conversacionais (`AsyncPostgresSaver` / Memory) |
-| **Observabilidade** | Langfuse (Self-Hosted) | Tracing de nós, consumo de tokens, custos e tool calls |
-
----
-
-## 📂 Estrutura do Projeto
-
-```
-Auto_Law-LiviaF/
-├── app/                        # Aplicação FastAPI
-│   ├── main.py                 # Lifespan e registro central de routers
-│   ├── routers/                # Endpoints (kommo webhook, send, health, admin)
-│   ├── schemas/                # Schemas Pydantic de validação (kommo, meta)
-│   └── services/               # Serviços de infraestrutura (buffer Redis, audio Gemini STT)
-│
-├── agent/                      # Agente de IA com LangGraph
-│   ├── graph.py                # Compilação do StateGraph (5 etapas do funil)
-│   ├── state.py                # TypedDict LeadState e Ficha Trabalhista (17 campos)
-│   ├── nodes.py                # Nós de execução (entrada, viabilidade, qualificado, oferta, envio)
-│   ├── prompts.py              # System prompts especializados da Dra. Lívia França
-│   └── tools.py                # Ferramentas acionáveis pelo agente
-│
-├── integrations/               # Clientes HTTP assíncronos para APIs externas
-│   ├── meta.py                 # Meta WhatsApp Cloud API (Graph API)
-│   └── kommo.py                # Kommo CRM API v4 (leads, notas com wamid, tarefas, funil)
-│
-├── scheduler/                  # Agendador de tarefas periódicas (APScheduler)
-│   └── jobs.py                 # Rotinas em background
-│
-├── tests/                      # Suíte de testes automatizados (Pytest)
-│   ├── conftest.py             # Fixtures compartilhadas
-│   ├── test_health.py          # Testes de integridade da API e subsistemas
-│   ├── test_meta.py            # Testes do cliente Meta Cloud API
-│   ├── test_kommo.py           # Testes do cliente Kommo CRM v4
-│   ├── test_webhooks.py        # Validação de webhooks, autenticação e /send
-│   └── test_agent_nodes.py     # Testes unitários dos nós do agente LangGraph
-│
-├── docs/                       # Documentação técnica completa
-│   ├── artifacts/              # Planos e especificações
-│   └── adr/                    # Architecture Decision Records
-│
-├── .env.example                # Template público de variáveis de ambiente
-├── .env.test                   # Variáveis de ambiente para execução de testes
-├── pyproject.toml              # Configurações do Pytest, Mypy e Ruff
-└── requirements.txt            # Dependências de produção
+```mermaid
+flowchart TD
+    A["Mensagem ou áudio no WhatsApp"] --> B["Webhook do Kommo"]
+    B --> C["Valida, remove duplicadas e responde na hora"]
+    C --> D["Transcreve o áudio"]
+    D --> E["Lê a conversa e preenche a ficha"]
+    E --> F{"Viável e com dados mínimos?"}
+    F -->|não| G["Pergunta o que falta"]
+    F -->|sim| H["Grava a ficha no CRM e apresenta a proposta"]
+    H --> I{"Cliente aceitou?"}
+    I -->|não| J["Esclarece a dúvida"]
+    I -->|sim| K["Cria a tarefa do contrato e o bot silencia"]
 ```
 
----
+### Decisões principais
 
-## 🚀 Como Executar Localmente
+- **A IA lê, o código decide.** O modelo extrai dados e classifica o caso. O código só avança o funil se a ficha tem data de entrada, data de saída, função e salário. ([ADR-017](docs/adr/ADR-017-leitura-estruturada-e-regras-no-codigo.md))
+- **Na dúvida, não avança.** Se o modelo falha ou a resposta é vaga, a conversa continua na mesma etapa.
+- **Resposta imediata ao webhook.** O processamento acontece em segundo plano, e o CRM não reenvia a mensagem por demora. ([ADR-013](docs/adr/ADR-013-deduplicacao-idempotencia-fast-ack.md))
+- **Um humano encerra.** Depois do aceite, o bot para de responder, e a advogada envia o contrato.
+- **Dados pessoais fora dos logs.** O log registra o tamanho do texto e os quatro últimos dígitos do telefone, nunca o relato.
 
-### 1. Instalar Dependências
-```powershell
-pip install -r requirements.txt -r requirements-dev.txt
+## Tecnologias
+
+| Parte | Tecnologia |
+|---|---|
+| API | FastAPI |
+| Agente | LangGraph |
+| Conversa e leitura | Ollama (`llama3.1:8b`), com Gemini como reserva para a conversa |
+| Áudio | Gemini |
+| WhatsApp | Meta Cloud API |
+| CRM | Kommo API v4 |
+| Histórico das conversas | SQLite |
+| Agrupamento de mensagens seguidas | Redis (opcional) |
+
+## Como executar
+
+Requisito: Python 3.12.
+
+```bash
+git clone https://github.com/arturgarcia13/Auto_Law-LiviaF.git
+cd Auto_Law-LiviaF
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env             # preencha as chaves
+uvicorn app.main:app --reload
 ```
 
-### 2. Executar os Testes Automatizados (TDD)
-```powershell
+A documentação interativa fica em `http://localhost:8000/docs`. O sistema recusa todas as chamadas ao webhook e às rotas administrativas até você definir `KOMMO_WEBHOOK_SECRET` ou `ADMIN_SECRET_TOKEN`.
+
+No Windows, `start_tunnel.ps1` abre um túnel ngrok para receber webhooks durante o desenvolvimento.
+
+## Testes
+
+```bash
 pytest
 ```
 
-### 3. Executar Verificações de Qualidade (Linters e Tipagem)
-```powershell
-ruff check app agent integrations tests
-mypy app agent integrations scheduler tests
+São 106 testes, sem acesso a serviços externos. Um deles percorre o funil inteiro, da primeira mensagem ao contrato, com um modelo simulado. A CI roda lint, tipos e testes em cada pull request.
+
+## Estrutura
+
+```
+app/            API: rotas, validação, áudio, duplicadas e agrupamento
+agent/
+  graph.py      etapas do funil
+  nodes.py      o que acontece em cada etapa
+  extracao.py   leitura estruturada e regras de avanço
+  prompts.py    instruções do atendimento
+integrations/   clientes do Kommo e da Meta
+tests/          testes automatizados
+docs/adr/       17 decisões de arquitetura
 ```
 
-### 4. Iniciar a API com Túnel Ngrok (Recomendado para Webhooks Kommo)
-```powershell
-.\start_tunnel.ps1
-```
-O script iniciará o servidor Uvicorn, estabelecerá o túnel público no Ngrok (com suporte opcional a domínio estático `NGROK_DOMAIN` no `.env`) e imprimirá na tela as URLs exatas com o token de segurança para você colar na Kommo.
+## Limitações
 
-### 5. Iniciar Apenas a API Localmente
-```powershell
-uvicorn app.main:app --reload --port 8000
-```
-Documentação interativa disponível em: `http://localhost:8000/docs`.
+- Os testes do funil usam um modelo simulado. Falta medir a qualidade da leitura com o modelo real.
+- O histórico usa SQLite, então a API roda em uma instância só. A [ADR-004](docs/adr/ADR-004-persistencia-postgresql-database-isolada.md) prevê PostgreSQL.
+- O rastreamento com Langfuse está planejado na [ADR-003](docs/adr/ADR-003-observabilidade-langfuse-self-hosted.md), mas não está implementado.
+- A classificação da IA é uma triagem. A análise jurídica é da advogada.
 
+## Mais documentação
+
+O [índice da documentação](docs/README.md) reúne os planos e as decisões. Alguns planos descrevem versões anteriores do projeto.
